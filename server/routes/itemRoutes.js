@@ -1,0 +1,13 @@
+import {Router} from 'express';
+import multer from 'multer';
+import {auth} from '../middleware/auth.js';
+import {config} from '../lib/config.js';
+import {token,wrap} from '../lib/helpers.js';
+import {ensureDisk} from '../lib/storage.js';
+import * as c from '../controllers/itemController.js';
+const r=Router();
+const storage=multer.diskStorage({destination:(req,file,cb)=>cb(null,config.root),filename:(req,file,cb)=>cb(null,token())});
+const uploader=multer({storage,limits:{files:1,fileSize:config.maxFileBytes,fields:3,fieldSize:1024,parts:5}});
+r.use(auth);r.get('/stats',wrap(c.stats));r.get('/search',wrap(c.search));r.get('/shares',wrap(c.shares));r.get('/folders',wrap(c.folders));r.get('/',wrap(c.list));
+r.post('/folder',wrap(c.createFolder));r.post('/upload',wrap(async(req,res,next)=>{await ensureDisk();next()}),uploader.single('file'),wrap(c.upload));
+r.put('/:id/name',wrap(c.rename));r.put('/:id/move',wrap(c.moveFile));r.put('/:id/star',wrap(c.star));r.post('/:id/trash',wrap(c.trash));r.post('/:id/restore',wrap(c.restore));r.delete('/:id',wrap(c.purge));r.get('/:id/download',wrap(c.download));r.post('/:id/share',wrap(c.createShare));r.delete('/:id/share',wrap(c.revokeShare));export default r;
